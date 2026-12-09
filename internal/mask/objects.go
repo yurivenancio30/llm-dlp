@@ -125,22 +125,7 @@ func (m *Masker) pseudoObject(ent, real string) string {
 	case strings.ToUpper(real) == real:
 	default:
 		pfx = pfx[:1] + strings.ToLower(pfx[1:])
-		h := m.p.Bits("caixa", real, 8)
-		b := []byte(id)
-		upper := false
-		for i := range b {
-			if b[i] >= 'a' && b[i] <= 'z' && h[i]&1 == 1 {
-				b[i] -= 32
-				upper = true
-			}
-		}
-		for i := 0; !upper && i < len(b); i++ { // at least one: not to be confused with the uppercase one
-			if b[i] >= 'a' && b[i] <= 'z' {
-				b[i] -= 32
-				upper = true
-			}
-		}
-		id = string(b)
+		id = mixedCase(id, m.p.Bits("caixa", real, 8))
 	}
 	ps := pfx + "_" + id
 	registerPseudo(ps)

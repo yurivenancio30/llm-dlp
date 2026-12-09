@@ -112,6 +112,14 @@ func (m *Masker) pseudonym(typ, real string) string {
 		if pid == "" {
 			pid = m.p.ID("email", e)
 		}
+		// a spelling with uppercase gets the same letters in the case the HMAC of the spelling says
+		// (as an object name, pseudoObject): "Ana.Silva@X.com" and "ana.silva@x.com" are the same
+		// person to the model and each comes back as it was. With one pseudonym for both, the return
+		// gave every spelling the first one seen, and a case-sensitive filter (WHERE EMAIL = '...')
+		// found nothing. The lowercase spelling keeps the usual pseudonym.
+		if real != e {
+			pid = mixedCase(pid, m.p.Bits("caixa-email", real, len(pid)))
+		}
 		// short format on purpose: measured, "pessoa.X@dom-YYYYYYYY.invalid" cost ~16% more tokens
 		// than the real e-mail; this one costs ~1.5% (the domain only needs to tell domains apart)
 		return "p." + pid + "@d" + m.p.ID("dominio", e[at+1:])[:4] + ".invalid"
@@ -376,4 +384,25 @@ func (m *Masker) allowedEmail(e string) bool {
 		}
 	}
 	return false
+}
+
+// mixedCase: the lowercase id with its letters in uppercase where h says (one bit per position),
+// at least one (not to be confused with the lowercase form). The case comes from the HMAC of the
+// spelling: each spelling of the same value gets its own form, with the same letters.
+func mixedCase(id string, h []byte) string {
+	b := []byte(id)
+	upper := false
+	for i := range b {
+		if i < len(h) && b[i] >= 'a' && b[i] <= 'z' && h[i]&1 == 1 {
+			b[i] -= 32
+			upper = true
+		}
+	}
+	for i := 0; !upper && i < len(b); i++ {
+		if b[i] >= 'a' && b[i] <= 'z' {
+			b[i] -= 32
+			upper = true
+		}
+	}
+	return string(b)
 }

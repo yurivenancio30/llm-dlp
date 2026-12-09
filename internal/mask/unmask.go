@@ -150,6 +150,19 @@ func NewTable(entries []Entry) *Table {
 			}
 		}
 	}
+	// e-mail of a spelling with uppercase ("p.MrjOajnx@..."): the model that writes the pseudonym in
+	// lowercase gets this spelling back, unless the lowercase spelling itself appeared (it owns that
+	// pseudonym, registered above)
+	for _, e := range ord {
+		if e.Type != "email" || conflict[e.Pseudo] {
+			continue
+		}
+		if low := strings.ToLower(e.Pseudo); low != e.Pseudo {
+			if _, ok := t.m[low]; !ok {
+				t.m[low], t.typ[low] = e.Real, e.Type
+			}
+		}
+	}
 	for p := range conflict {
 		delete(t.m, p)
 	}

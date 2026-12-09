@@ -9,6 +9,17 @@ Em cada versão: **Mascaramento** é o que passou a ser (ou deixou de ser) masca
 **Programa** é comando, instalação, configuração, desempenho e documentação; **Código** é o
 que só interessa a quem mexe no código.
 
+## [Unreleased]
+
+### Mascaramento
+
+- Um e-mail escrito de duas formas numa conversa (`Ana.Lima@example.com` e
+  `ana.lima@example.com`) ganhava um único pseudônimo, e a resposta devolvia em todo lugar a
+  primeira forma vista: um endereço digitado em minúsculas voltava com maiúsculas, ou o
+  contrário. Agora cada forma tem o seu pseudônimo, as mesmas letras com a caixa da forma, e
+  volta exatamente como foi escrita. Um e-mail em minúsculas mantém o pseudônimo que tinha. Um
+  pseudônimo que o modelo reescreve em minúsculas continua voltando como o endereço real.
+
 ## [0.16.0] - 2026-11-25
 
 ### Mascaramento

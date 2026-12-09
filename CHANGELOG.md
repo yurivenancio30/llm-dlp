@@ -9,6 +9,18 @@ In each version: **Masking** is what started (or stopped) being masked; **Progra
 commands, installation, configuration, performance and documentation; **Code** is what only
 matters to whoever changes the code.
 
+## [Unreleased]
+
+### Masking
+
+- An e-mail written with two spellings in a conversation (`Ana.Lima@example.com` and
+  `ana.lima@example.com`) got a single pseudonym, and the answer brought back the first spelling
+  seen everywhere: an address typed in lower case came back with capitals, or the other way
+  around. Each spelling now has its own pseudonym, the same letters with the case of the
+  spelling, and comes back exactly as it was written. An e-mail in lower case keeps the
+  pseudonym it had. A pseudonym the model rewrites in lower case still comes back as the real
+  address.
+
 ## [0.16.0] - 2026-11-25
 
 ### Masking
