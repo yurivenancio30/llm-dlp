@@ -37,8 +37,12 @@ type Table struct {
 }
 
 // reLeftover: the pseudonym shapes, in any case, that may be left over on the way back: label
-// ("CPF-x", "Sensivel-x"), person, object ("t_x"), e-mail and host (.invalid) and fake IP.
-var reLeftover = regexp.MustCompile(`[A-Za-z][A-Za-z:]*-[A-Za-z2-7]{8}|(?i:person|pessoa) [A-Za-z2-7]{8}|[A-Za-z]+_[A-Za-z2-7]{8}|[\w.+-]+\.invalid|\b2(?:4\d|5[0-5])\.\d{1,3}\.\d{1,3}\.\d{1,3}\b`)
+// ("CPF-x", "Sensivel-x"), person, object ("t_x"), e-mail and host (.invalid, or without it) and
+// fake IP.
+var reLeftover = regexp.MustCompile(`[A-Za-z][A-Za-z:]*-[A-Za-z2-7]{8}|(?i:person|pessoa) [A-Za-z2-7]{8}|[A-Za-z]+_[A-Za-z2-7]{8}|[\w.+-]+\.invalid|[\w.+-]*@d[A-Za-z2-7]{4}\b|\bh[A-Za-z2-7]{8}\b|\b2(?:4\d|5[0-5])\.\d{1,3}\.\d{1,3}\.\d{1,3}\b`)
+
+// the shapes of the domain (after the "@") and host pseudonyms without ".invalid"
+var reBareDomain, reBareHost = regexp.MustCompile(`^d[A-Za-z2-7]{4}$`), regexp.MustCompile(`^h[A-Za-z2-7]{8}$`)
 
 const maxNotUndone = 20
 
@@ -46,7 +50,7 @@ const maxNotUndone = 20
 // changed the case in a way no variant covers, cut or joined a pseudonym, or cited one from another
 // conversation). An IP in the fake range counts too: no real data uses 240.0.0.0/4.
 func (t *Table) noteLeftovers(s string) {
-	if !strings.ContainsAny(s, "-_.") && !strings.Contains(s, "essoa") && !strings.Contains(s, "ESSOA") {
+	if !strings.ContainsAny(s, "-_.@") && !strings.Contains(s, "essoa") && !strings.Contains(s, "ESSOA") {
 		return
 	}
 	for _, v := range reLeftover.FindAllString(s, -1) {
@@ -54,7 +58,11 @@ func (t *Table) noteLeftovers(s string) {
 		if a, err := netip.ParseAddr(v); err == nil {
 			ours = fakeNet.Contains(a)
 		} else {
-			_, ours = generatedPseudos.Load(strings.ToLower(v))
+			k := strings.ToLower(v)
+			_, ours = generatedPseudos.Load(k)
+			if !ours && !strings.HasSuffix(k, ".invalid") { // cited without the suffix
+				_, ours = generatedPseudos.Load(strings.TrimPrefix(k, "@") + ".invalid")
+			}
 		}
 		if !ours {
 			continue
@@ -172,6 +180,30 @@ func NewTable(entries []Entry) *Table {
 			if strings.HasPrefix(p, f+".") {
 				delete(t.m, p)
 			}
+		}
+	}
+	// the model sometimes cites a pseudonym without its ".invalid" ("o domínio @dabcd", "o host
+	// habcdefgh"): the e-mail and the host come back without the suffix too; the e-mail's domain
+	// only after its "@", since "dabcd" alone is short enough to be part of a word. The spelling
+	// with the suffix is longer and wins where it is whole.
+	var bare []Entry
+	for p, r := range t.m {
+		b, ok := strings.CutSuffix(p, ".invalid")
+		if !ok {
+			continue
+		}
+		switch typ := t.typ[p]; {
+		case typ == "email" && strings.Contains(b, "@"):
+			bare = append(bare, Entry{b, r, typ})
+		case typ == "domain" && reBareDomain.MatchString(b):
+			bare = append(bare, Entry{"@" + b, "@" + r, typ}, Entry{"@" + p, "@" + r, typ})
+		case typ == "host" && reBareHost.MatchString(b):
+			bare = append(bare, Entry{b, r, typ})
+		}
+	}
+	for _, e := range bare {
+		if _, ok := t.m[e.Pseudo]; !ok {
+			t.m[e.Pseudo], t.typ[e.Pseudo] = e.Real, e.Type
 		}
 	}
 	t.Conflicts = len(conflict) + len(conflictIP)
@@ -394,8 +426,13 @@ func (f *Stream) Push(piece string) string {
 	// It may only hold back AFTER the last complete pseudonym; otherwise the end of a complete
 	// pseudonym (e.g. "...x2") could be taken for the start of another (e.g. IP "2..") and the
 	// complete pseudonym would be cut in half.
-	fullEnd := 0
-	f.t.scan(f.buf, func(_, end int) { fullEnd = end })
+	lastIni, fullEnd := 0, 0
+	f.t.scan(f.buf, func(ini, end int) { lastIni, fullEnd = ini, end })
+	// a complete pseudonym that is also the start of a longer one ("@dabcd" of "@dabcd.invalid")
+	// waits for the next chunk: delivered now, the rest of the longer one would come after it
+	if fullEnd > 0 && f.t.canBeStart(f.buf[lastIni:]) {
+		fullEnd = lastIni
+	}
 	if len(f.t.ipPrefix) > 0 {
 		if ms := reFakeIP.FindAllStringIndex(f.buf, -1); len(ms) > 0 && ms[len(ms)-1][1] > fullEnd &&
 			ms[len(ms)-1][1] < len(f.buf) { // a finished fake IP (something after it) is also complete
