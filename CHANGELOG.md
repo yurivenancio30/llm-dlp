@@ -9,6 +9,17 @@ In each version: **Masking** is what started (or stopped) being masked; **Progra
 commands, installation, configuration, performance and documentation; **Code** is what only
 matters to whoever changes the code.
 
+## [0.16.2] - 2026-12-09
+
+### Masking
+
+- A pseudonym the model cited without its `.invalid` came back to the screen as it was: "the
+  domain @dabcd", "the host habcdefgh". The e-mail, its domain (only after the `@`, since `dabcd`
+  alone is short enough to be part of a word) and the host now come back as the real value
+  without the suffix too, and one that is not undone shows in `llm-dlp audit` like the others.
+- In a streamed answer, a pseudonym that is also the start of a longer one waits for the next
+  chunk: cut between `@dabcd` and `.invalid`, the domain came out with `.invalid` after it.
+
 ## [0.16.1] - 2026-12-09
 
 ### Masking

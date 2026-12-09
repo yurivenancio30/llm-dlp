@@ -9,6 +9,17 @@ Em cada versão: **Mascaramento** é o que passou a ser (ou deixou de ser) masca
 **Programa** é comando, instalação, configuração, desempenho e documentação; **Código** é o
 que só interessa a quem mexe no código.
 
+## [0.16.2] - 2026-12-09
+
+### Mascaramento
+
+- Um pseudônimo que o modelo citava sem o `.invalid` voltava para a tela como estava: "o domínio
+  @dabcd", "o host habcdefgh". O e-mail, o domínio dele (só depois do `@`, porque `dabcd` sozinho
+  é curto a ponto de ser parte de uma palavra) e o host agora voltam ao valor real também sem o
+  sufixo, e um que não é desfeito aparece no `llm-dlp audit` como os outros.
+- Numa resposta em streaming, um pseudônimo que também é o começo de outro mais longo espera o
+  próximo pedaço: cortado entre `@dabcd` e `.invalid`, o domínio saía com `.invalid` depois.
+
 ## [0.16.1] - 2026-12-09
 
 ### Mascaramento
