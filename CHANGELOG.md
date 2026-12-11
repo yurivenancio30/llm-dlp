@@ -9,6 +9,15 @@ In each version: **Masking** is what started (or stopped) being masked; **Progra
 commands, installation, configuration, performance and documentation; **Code** is what only
 matters to whoever changes the code.
 
+## [0.16.3] - 2026-12-11
+
+### Masking
+
+- The person of an e-mail pseudonym cited alone (`p.abcdefgh`, without `@dabcd.invalid`) came
+  back to the screen as it was. That is how the model names a user whose name is an e-mail
+  ("p.abcdefgh uses the role"). It now comes back as the whole real e-mail, unless the same
+  person has two e-mails, and one that is not undone shows in `llm-dlp audit`.
+
 ## [0.16.2] - 2026-12-09
 
 ### Masking

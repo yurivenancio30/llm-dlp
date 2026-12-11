@@ -9,6 +9,15 @@ Em cada versão: **Mascaramento** é o que passou a ser (ou deixou de ser) masca
 **Programa** é comando, instalação, configuração, desempenho e documentação; **Código** é o
 que só interessa a quem mexe no código.
 
+## [0.16.3] - 2026-12-11
+
+### Mascaramento
+
+- A pessoa de um pseudônimo de e-mail citada sozinha (`p.abcdefgh`, sem `@dabcd.invalid`) voltava
+  para a tela como estava. É assim que o modelo nomeia um usuário cujo nome é um e-mail
+  ("p.abcdefgh usa a role"). Agora volta como o e-mail real inteiro, a não ser que a mesma
+  pessoa tenha dois e-mails, e uma que não é desfeita aparece no `llm-dlp audit`.
+
 ## [0.16.2] - 2026-12-09
 
 ### Mascaramento
