@@ -39,10 +39,10 @@ type Table struct {
 // reLeftover: the pseudonym shapes, in any case, that may be left over on the way back: label
 // ("CPF-x", "Sensivel-x"), person, object ("t_x"), e-mail and host (.invalid, or without it) and
 // fake IP.
-var reLeftover = regexp.MustCompile(`[A-Za-z][A-Za-z:]*-[A-Za-z2-7]{8}|(?i:person|pessoa) [A-Za-z2-7]{8}|[A-Za-z]+_[A-Za-z2-7]{8}|[\w.+-]+\.invalid|[\w.+-]*@d[A-Za-z2-7]{4}\b|\bh[A-Za-z2-7]{8}\b|\b2(?:4\d|5[0-5])\.\d{1,3}\.\d{1,3}\.\d{1,3}\b`)
+var reLeftover = regexp.MustCompile(`[A-Za-z][A-Za-z:]*-[A-Za-z2-7]{8}|(?i:person|pessoa) [A-Za-z2-7]{8}|[A-Za-z]+_[A-Za-z2-7]{8}|[\w.+-]+\.invalid|[\w.+-]*@d[A-Za-z2-7]{4}\b|\bh[A-Za-z2-7]{8}\b|\bp\.[A-Za-z2-7]{8}\b|\b2(?:4\d|5[0-5])\.\d{1,3}\.\d{1,3}\.\d{1,3}\b`)
 
-// the shapes of the domain (after the "@") and host pseudonyms without ".invalid"
-var reBareDomain, reBareHost = regexp.MustCompile(`^d[A-Za-z2-7]{4}$`), regexp.MustCompile(`^h[A-Za-z2-7]{8}$`)
+// the shapes of the domain (after the "@"), host and e-mail person pseudonyms cited alone
+var reBareDomain, reBareHost, reBarePerson = regexp.MustCompile(`^d[A-Za-z2-7]{4}$`), regexp.MustCompile(`^h[A-Za-z2-7]{8}$`), regexp.MustCompile(`^p\.[A-Za-z2-7]{8}$`)
 
 const maxNotUndone = 20
 
@@ -185,7 +185,9 @@ func NewTable(entries []Entry) *Table {
 	// the model sometimes cites a pseudonym without its ".invalid" ("o domínio @dabcd", "o host
 	// habcdefgh"): the e-mail and the host come back without the suffix too; the e-mail's domain
 	// only after its "@", since "dabcd" alone is short enough to be part of a word. The spelling
-	// with the suffix is longer and wins where it is whole.
+	// with the suffix is longer and wins where it is whole. The e-mail's person alone ("p.abcdefgh
+	// usa a role": a user whose name is an e-mail) comes back as the whole e-mail, unless the same
+	// person has two e-mails: then it is not known which one.
 	var bare []Entry
 	for p, r := range t.m {
 		b, ok := strings.CutSuffix(p, ".invalid")
@@ -195,15 +197,28 @@ func NewTable(entries []Entry) *Table {
 		switch typ := t.typ[p]; {
 		case typ == "email" && strings.Contains(b, "@"):
 			bare = append(bare, Entry{b, r, typ})
+			if who := b[:strings.LastIndexByte(b, '@')]; reBarePerson.MatchString(who) {
+				bare = append(bare, Entry{who, r, typ})
+			}
 		case typ == "domain" && reBareDomain.MatchString(b):
 			bare = append(bare, Entry{"@" + b, "@" + r, typ}, Entry{"@" + p, "@" + r, typ})
 		case typ == "host" && reBareHost.MatchString(b):
 			bare = append(bare, Entry{b, r, typ})
 		}
 	}
+	add, twoValues := map[string]Entry{}, map[string]bool{}
 	for _, e := range bare {
-		if _, ok := t.m[e.Pseudo]; !ok {
-			t.m[e.Pseudo], t.typ[e.Pseudo] = e.Real, e.Type
+		if _, ok := t.m[e.Pseudo]; ok {
+			continue
+		}
+		if o, ok := add[e.Pseudo]; ok && o.Real != e.Real {
+			twoValues[e.Pseudo] = true
+		}
+		add[e.Pseudo] = e
+	}
+	for p, e := range add {
+		if !twoValues[p] {
+			t.m[p], t.typ[p] = e.Real, e.Type
 		}
 	}
 	t.Conflicts = len(conflict) + len(conflictIP)

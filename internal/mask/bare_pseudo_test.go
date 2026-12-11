@@ -39,10 +39,35 @@ func TestBarePseudonymComesBack(t *testing.T) {
 			}
 		}
 	}
+	// a user whose name is an e-mail, cited by the person alone ("p.SOWoBcGg usa a role")
+	const user = "E0123456@EMPRESA-X9.COM.BR"
+	pu := m.Pseudonym("email", user)
+	who := pu[:strings.IndexByte(pu, '@')]
+	ut := NewTable(entryOf(nil, pu, user, "email"))
+	for in, want := range map[string]string{
+		"só " + who + " usa a role":             "só " + user + " usa a role",
+		"na tabela " + pu + ", no texto " + who: "na tabela " + user + ", no texto " + user,
+	} {
+		if got := ut.Unmask(in, false); got != want {
+			t.Errorf("%q came back as %q, expected %q", in, got, want)
+		}
+		for i := 1; i < len(in); i++ {
+			st := ut.NewStream(false)
+			if got := st.Push(in[:i]) + st.Push(in[i:]) + st.Close(); got != want {
+				t.Errorf("cut at %d: %q, expected %q", i, got, want)
+			}
+		}
+	}
+	// the same person with two e-mails (the people registry gives both the same id): which one is
+	// not known, so the person alone stays
+	two := NewTable([]Entry{{"p.abcdefgh@dbbbb.invalid", "x@empresa-a.com", "email"}, {"p.abcdefgh@dcccc.invalid", "x@empresa-b.com", "email"}})
+	if got := two.Unmask("o p.abcdefgh", false); got != "o p.abcdefgh" {
+		t.Errorf("a person with two e-mails came back as %q", got)
+	}
 	// one the table does not have (another conversation) is noted, also without the suffix
 	other := NewTable(nil)
-	other.noteLeftovers("o domínio @" + bareDom + " e o host " + bareHost)
-	if nd := other.NotUndone(); len(nd) != 2 {
+	other.noteLeftovers("o domínio @" + bareDom + " e o host " + bareHost + ", o usuário " + who)
+	if nd := other.NotUndone(); len(nd) != 3 {
 		t.Errorf("left over without the suffix not noted: %v", nd)
 	}
 }

@@ -95,7 +95,8 @@ func (m *Masker) Pseudonym(typ, real string) string {
 	ps := m.pseudonym(typ, real)
 	registerPseudo(ps)
 	if i := strings.LastIndexByte(ps, '@'); typ == "email" && i >= 0 {
-		registerPseudo(ps[i+1:]) // the domain alone, as the model sometimes cites it
+		registerPseudo(ps[:i]) // the person alone and the domain alone, as the model sometimes cites them
+		registerPseudo(ps[i+1:])
 	}
 	return ps
 }
