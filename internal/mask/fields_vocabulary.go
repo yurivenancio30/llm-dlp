@@ -84,6 +84,13 @@ func defaultVocabulary() *vocabulary {
 
 var numericDoc = setOf("cpf", "cnpj", "rg", "cnh", "pis", "doc")
 
+// nameQualifier: which of the person's names ("nome civil", "nome social", "nome eleitoral");
+// partyMaybeCompany: a party that may be a person or a company (a supplier).
+var (
+	nameQualifier     = setOf("eleitoral", "parlamentar", "artistico")
+	partyMaybeCompany = setOf("fornecedor", "supplier", "vendor", "prestador")
+)
+
 // labelClass returns the data type a field with this name holds ("" = nothing sensitive).
 //
 // It is strict on purpose: ALL words of the label have to be known (the class word, the person, or
@@ -100,8 +107,13 @@ func (v *vocabulary) labelClass(label string) string {
 		return "sensitive"
 	}
 	class, name, person, abbrevOnly, user, codeID := "", false, false, true, false, false
+	qualified, party := false, false
 	for i, t := range ts {
 		switch {
+		case nameQualifier[t]:
+			qualified = true // "nomeCivil", "nome_social", "nomeEleitoral": which of the person's names
+		case partyMaybeCompany[t]:
+			party = true // "nomeFornecedor", "supplier_name": a person or a company
 		case v.class[t] != "":
 			c := v.class[t]
 			if c == "quasi" && !v.almost {
@@ -145,6 +157,10 @@ func (v *vocabulary) labelClass(label string) string {
 		return false
 	}
 	switch {
+	case name && class == "" && !has("estado", "marital", "security") && (qualified || has("civil", "social")):
+		return "name" // the civil, social or electoral name is the person's name
+	case name && class == "" && party && !person:
+		return "name_full" // a supplier may be a company: only a value with first and last name
 	case has("titulo") && has("eleitor"), has("cartao") && has("sus"), has("tax") && codeID, has("social") && has("security"),
 		has("driver", "drivers") && has("license", "licence"):
 		return "doc"

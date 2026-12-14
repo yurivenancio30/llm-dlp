@@ -130,7 +130,7 @@ func fieldValue(class, v string) (string, bool) {
 func (m *Masker) findFields(s string, add func(ini, end int, typ string)) {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !fieldSeparator(s, i) {
+		if !fieldSeparator(s, i) && !(c == '|' && keyValueRow(s, i)) {
 			continue
 		}
 		next := byte(0)
@@ -151,6 +151,15 @@ func (m *Masker) findFields(s string, add func(ini, end int, typ string)) {
 		}
 		for j < len(s) && (s[j] == ' ' || s[j] == '\t') {
 			j++
+		}
+		// the end of the markdown emphasis around the label ("**CPF:** x"): markup, not the value
+		if j+1 < len(s) && s[j] == '*' && s[j+1] == '*' && i > 0 && s[i-1] != ' ' {
+			for j < len(s) && s[j] == '*' {
+				j++
+			}
+			for j < len(s) && (s[j] == ' ' || s[j] == '\t') {
+				j++
+			}
 		}
 		if j >= len(s) {
 			break
@@ -202,6 +211,28 @@ func (m *Masker) findFields(s string, add func(ini, end int, typ string)) {
 			markIt(s, ini, end, class, add)
 		}
 	}
+}
+
+// keyValueRow: s[i] is the second "|" of a markdown table line ("| CPF | x |"), the first cell
+// being the label of the second. A table with a header has its own reader (fields_tables.go);
+// this is the vertical form, one field per line, that the model and people write in chat.
+func keyValueRow(s string, i int) bool {
+	ls := strings.LastIndexByte(s[:i], '\n') + 1
+	p := ls
+	for p < i && (s[p] == ' ' || s[p] == '\t') {
+		p++
+	}
+	if p >= i || s[p] != '|' || strings.IndexByte(s[p+1:i], '|') >= 0 || strings.TrimSpace(s[p+1:i]) == "" {
+		return false
+	}
+	// the header of a table ("| Nome | CPF |" over "|---|---|") names columns, it is not a field
+	if nl := strings.IndexByte(s[i:], '\n'); nl >= 0 {
+		next := strings.TrimLeft(s[i+nl+1:], " \t")
+		if len(next) > 1 && next[0] == '|' && strings.Trim(strings.SplitN(next[1:], "|", 2)[0], " :-") == "" {
+			return false
+		}
+	}
+	return true
 }
 
 // fieldSeparator: s[i] is the ":" or "=" of a "field: value" or "field=value". Not these: "::",
@@ -406,6 +437,9 @@ func (m *Masker) classBefore(s string, i int) string {
 		end--
 	}
 	if end > 0 && (s[end-1] == '"' || s[end-1] == '\'' || s[end-1] == '`') {
+		end--
+	}
+	for end > 0 && s[end-1] == '*' { // markdown emphasis: "**CPF**: x"
 		end--
 	}
 	letter := func(b byte) bool { return isAlnum(b) || b == '_' || b == '.' || b == '-' || b >= 0x80 }

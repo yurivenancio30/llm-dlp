@@ -161,6 +161,15 @@ func TestPasswords(t *testing.T) {
 		"existingPasswordSecret: mysql8-secrets":      "mysql8-secrets",
 		"password_file: /run/secrets/db_pass1":        "/run/secrets/db_pass1",
 		"PASSWORD: cofre-producao:DB_PASSWORD:Atual1": "cofre-producao:DB_PASSWORD:Atual1",
+		// markdown, as the model and people write it in chat
+		"- **Senha**: Ficticia@2024":      "Ficticia@2024",
+		"**Password:** Tr0ub4dor&3":       "Tr0ub4dor&3",
+		"| Senha do banco | Xy7#kLm2pQ |": "Xy7#kLm2pQ",
+		// the value right after the word, in a sentence
+		"use a senha Ficticia@2024 para entrar":                       "Ficticia@2024",
+		"the password, k9#Lm2xQ@v1, was changed":                      "k9#Lm2xQ@v1",
+		"Your API key, 9f2cb81e44d07a63c5e1f0b2d9a4c7e8, will expire": "9f2cb81e44d07a63c5e1f0b2d9a4c7e8",
+		"include the access key AKX9Q2LM7P4R8T1W6Y3Z":                 "AKX9Q2LM7P4R8T1W6Y3Z",
 	}
 	for text, password := range takes {
 		if out, _ := newTest(t).Mask(text); strings.Contains(out, password) {
@@ -187,6 +196,12 @@ func TestPasswords(t *testing.T) {
 		"grep -E \"clientSecret:|password:|TOKEN_A\" x",
 		"edite o secrets.yaml: ele fica na raiz",
 		"# password: 123-",
+		"| Senha | Obrigatória |",
+		"| senha | tentativas |",
+		"redefina a senha pelo portal",
+		"the password field is required",
+		"use the API key header for every request",
+		"if password and len(password) > 8:",
 	}
 	for _, text := range cleanedOnes {
 		if out, ents := newTest(t).Mask(text); len(ents) > 0 {

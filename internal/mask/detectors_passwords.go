@@ -17,10 +17,18 @@ import (
 // also go out masked; that breaks nothing (the return path undoes it) and is better than letting a
 // password through. Only what is clearly code or a marker stays out.
 var (
-	// key = value   (senha: X, DB_PASSWORD=X, "password": "X", pwd => X)
-	rePasswordAttr = regexp.MustCompile("(?i)(?:senha|passw(?:or)?d|pwd|secret|segredo)([\\w.\\-]*)[\"']?\\s*(?:=>|:=|=|:)\\s*[\"'`]?([^\\s\"'`,;]{4,})")
+	// key = value   (senha: X, DB_PASSWORD=X, "password": "X", pwd => X), also in markdown, as the
+	// model and people write it in chat: **Senha**: X, **Password:** X
+	rePasswordAttr = regexp.MustCompile("(?i)(?:senha|passw(?:or)?d|pwd|secret|segredo)([\\w.\\-]*)[\"'*]*\\s*(?:=>|:=|=|:)\\s*\\**\\s*[\"'`]?([^\\s\"'`,;]{4,})")
+	// a markdown table row whose key cell names the password: | Senha do banco | X |
+	rePasswordRow = regexp.MustCompile("(?im)^[ \\t]*\\|[^|\\n]*\\b(?:senha|passw(?:or)?d|pwd|secret|segredo)\\b[^|\\n]*\\|[ \\t]*\\**[\"'`]?([^\\s\"'`|]{4,})")
 	// sentence (a senha do sistema é X, the password is X)
 	rePasswordSentence = regexp.MustCompile("(?i)\\b(?:senha|password)\\b(?:[ \\t]+[\\p{L}_\\-]+){0,4}?[ \\t]+(?:é|eh|is|era|será)[ \\t]+[\"'`]?([^\\s\"'`,;]{6,})")
+	// the value right after the word, in a sentence (a senha Xy9#k2, the password, Xy9#k2): only a
+	// value with a digit or a symbol (looksLikePassword), "the password field" stays
+	rePasswordNext = regexp.MustCompile("(?i)\\b(?:senha|password|passwd)\\b,?[ \\t]+[\"'`]?([^\\s\"'`,;]{6,})")
+	// the same for an API or access key (your API key, 9f2c...): a long token with letters and digits
+	reKeyNext = regexp.MustCompile("(?i)\\b(?:api|access|secret)[ _-]?key\\b,?:?[ \\t]+[\"'`]?([A-Za-z0-9][A-Za-z0-9_\\-+/=.]{15,})")
 	// word and value between backticks or quotes, without ":" or "=" (senha `X`, password "X")
 	reQuotedPassword = regexp.MustCompile("(?i)\\b(?:senha|password|passwd|pwd)\\b(?:[ \\t]+[\\p{L}_\\-]+){0,3}?[ \\t]+[`\"']([^\\s`\"']{4,})[`\"']")
 	// user:password@ in a URL
@@ -106,6 +114,9 @@ func (m *Masker) findPasswords(s, lower string, add func(ini, end int, typ strin
 			for re != rePasswordURL && end > ini && strings.ContainsRune(".,;:!?)]}", rune(s[end-1])) {
 				end--
 			}
+			if re == reKeyNext && !hasLetterAndDigit(s[ini:end]) {
+				continue
+			}
 			if end-ini >= 3 && looksLikePassword(s[ini:end], weak) {
 				add(ini, end, "secret")
 			}
@@ -116,6 +127,8 @@ func (m *Masker) findPasswords(s, lower string, add func(ini, end int, typ strin
 		look(rePasswordAttr, false)
 		look(rePasswordSentence, false)
 		look(reQuotedPassword, false)
+		look(rePasswordNext, false)
+		look(rePasswordRow, false)
 		look(rePasswordCLI, false)
 	} else if strings.Contains(s, " -p") || strings.Contains(s, " -u ") || strings.Contains(s, "--user ") {
 		look(rePasswordCLI, false)
@@ -123,4 +136,11 @@ func (m *Masker) findPasswords(s, lower string, add func(ini, end int, typ strin
 	if strings.Contains(s, "://") {
 		look(rePasswordURL, true)
 	}
+	if strings.Contains(lower, "key") {
+		look(reKeyNext, false)
+	}
+}
+
+func hasLetterAndDigit(v string) bool {
+	return strings.IndexFunc(v, unicode.IsLetter) >= 0 && strings.IndexFunc(v, unicode.IsDigit) >= 0
 }

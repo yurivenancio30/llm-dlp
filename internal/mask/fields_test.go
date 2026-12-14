@@ -1,6 +1,7 @@
 package mask
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -14,6 +15,8 @@ func TestLabelClass(t *testing.T) {
 		"telefone_celular": "phone", "COD_USU_DATA_OWNER": "user", "matricula": "user", "login": "user", "user_id": "user",
 		"religiao": "sensitive", "raca_cor": "sensitive", "orientacao_sexual": "sensitive", "tipo_sanguineo": "sensitive", "user_name": "user",
 		"id_cliente": "user", "nome_usuario": "user",
+		"nomeCivil": "name", "nome_social": "name", "nomeEleitoral": "name", "NOM_PARLAMENTAR": "name",
+		"nomeFornecedor": "name_full", "supplier_name": "name_full", "estado_civil": "", "nome_fornecedor_sistema": "",
 		"titulo_eleitor": "doc", "passaporte": "doc", "placa": "doc", "endereco_residencial": "address", "CEP": "cep", "num_rg": "rg",
 		// names of things and common fields: nothing
 		"NOM_SISTEMA": "", "table_name": "", "nome": "name_loose", "name": "name_loose", "Cliente": "name_full", "CPF/CNPJ": "cpf", "NOM_CATEGORIA": "", "schema_name": "", "TABLE_NAME": "", "user": "",
@@ -265,5 +268,25 @@ func TestLayoutMasksResources(t *testing.T) {
 		if obj == 0 {
 			t.Errorf("no resource name masked in %q", s)
 		}
+	}
+}
+
+// A labeled field in markdown, as the model and people write it in chat, is the same field: the
+// label inside the emphasis ("**CPF**: x", "**CPF:** x") and the vertical table, one field per line
+// ("| CPF | x |"). The markup stays as it was and the header of a table is not a field. Made-up data.
+func TestMarkdownFields(t *testing.T) {
+	plain, _ := newTest(t).Mask("Matrícula: 4471829\nNome completo: Joana Ribeiro Tavares")
+	ids := strings.Fields(strings.NewReplacer("Matrícula:", "", "Nome completo:", "").Replace(plain))
+	for in, want := range map[string]string{
+		"**Matrícula:** 4471829\n**Nome completo:** Joana Ribeiro Tavares":     "**Matrícula:** %s\n**Nome completo:** %s %s",
+		"- **Matrícula**: 4471829\n- **Nome completo**: Joana Ribeiro Tavares": "- **Matrícula**: %s\n- **Nome completo**: %s %s",
+		"| Matrícula | 4471829 |\n| Nome completo | Joana Ribeiro Tavares |":   "| Matrícula | %s |\n| Nome completo | %s %s |",
+	} {
+		if out, _ := newTest(t).Mask(in); out != fmt.Sprintf(want, ids[0], ids[1], ids[2]) {
+			t.Errorf("%q -> %q", in, out)
+		}
+	}
+	if out, _ := newTest(t).Mask("| Nome | Matrícula |\n|---|---|\n| x | y |"); !strings.HasPrefix(out, "| Nome | Matrícula |") {
+		t.Errorf("table header taken as a field: %q", out)
 	}
 }
