@@ -463,8 +463,8 @@ func findCodeCall(s string, add func(ObjFinding)) {
 		if k < 0 || !(isAlnum(s[k]) || s[k] == '_') {
 			continue
 		}
-		_, name := identBefore(s, k)
-		if len(name) < 3 {
+		q, name := identBefore(s, k)
+		if len(name) < 3 || definition(s, q) {
 			continue
 		}
 		ent := entFunc(name)
@@ -513,8 +513,11 @@ func findCodeCall(s string, add func(ObjFinding)) {
 					continue
 				}
 				if allList() {
-					// "name: 'v'" / "name = 'v'" inside the call is a named parameter
-					if p := beforeBlank(s, j); p >= 0 && (s[p] == ':' || s[p] == '=') {
+					// "name: 'v'" / "name = 'v'" inside the call is a named parameter; "Type['X']",
+					// "cfg['key']" is a subscript (a type by name, a dictionary key), not an argument
+					// (a list literal, "(['a', 'b'])", has no name glued to its "[")
+					if p := beforeBlank(s, j); p >= 0 && (s[p] == ':' || s[p] == '=' ||
+						s[p] == '[' && p > 0 && (isAlnum(s[p-1]) || s[p-1] == '_' || s[p-1] == ']')) {
 						j = e
 						continue
 					}
@@ -529,6 +532,28 @@ func findCodeCall(s string, add func(ObjFinding)) {
 			}
 		}
 	}
+}
+
+// definition: the name that starts at s[q] is being defined ("def get_schema(", "func tableFor(",
+// "function loadTable("): what is between the parentheses are parameters and their types
+// ("model: Type['BaseModel']"), not the arguments of a call.
+func definition(s string, q int) bool {
+	p := q
+	for p > 0 && (s[p-1] == ' ' || s[p-1] == '\t') {
+		p--
+	}
+	if p == q {
+		return false
+	}
+	w := p
+	for w > 0 && isAlnum(s[w-1]) {
+		w--
+	}
+	switch s[w:p] {
+	case "def", "func", "function", "fn":
+		return w == 0 || !(isAlnum(s[w-1]) || s[w-1] == '_' || s[w-1] == '.')
+	}
+	return false
 }
 
 // followedByPort: after s[i] comes ", <port number>" and the end of the argument.

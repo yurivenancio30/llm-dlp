@@ -206,7 +206,8 @@ func fieldLabel(s string, b int) bool {
 // segments: a word that is a segment of an object name already found in the text ("payments" in
 // payments-api-7d9f, registry/acme/payments:1.2) and that also appears loose in the same text is a
 // name, of the type of the name it is in. Outside comments and running text, and never from a
-// column name.
+// column name. A piece that is public software on its own ("python" of python-fastjsonschema,
+// "zulip" of zulip-terminal) tells nothing of the name: loose, it is the software.
 func segments(c *TextCtx, cov ranges) {
 	var sgms map[string]string
 	for _, a := range c.Findings {
@@ -218,7 +219,7 @@ func segments(c *TextCtx, cov ranges) {
 			continue // the pieces of a column name (cd_cliente) are data model vocabulary, not a resource
 		}
 		for _, p := range strings.FieldsFunc(a.Real, func(r rune) bool { return r < 0x80 && !letterD(byte(r)) }) {
-			if len(p) >= 4 && p != a.Real && decidableWord(p) {
+			if len(p) >= 4 && p != a.Real && decidableWord(p) && !publicName(p) {
 				if sgms == nil {
 					sgms = map[string]string{}
 				}

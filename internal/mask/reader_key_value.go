@@ -623,7 +623,7 @@ func resourceValue(v, ent string) bool {
 	if i := strings.IndexAny(h, ":\\"); i >= 0 {
 		h = h[:i]
 	}
-	if h == "" || publicDev(h) || ent != "cloud_account" && reVersionOrHash.MatchString(h) {
+	if h == "" || publicDev(h) || logLevels[h] || ent != "cloud_account" && reVersionOrHash.MatchString(h) {
 		return false
 	}
 	if d := strings.LastIndexByte(h, '.'); d >= 0 && ent != "database" && ent != "schema" && ent != "table" {
@@ -640,6 +640,12 @@ func resourceValue(v, ent string) bool {
 
 // markValue delivers the value s[a:b] with the key's entity.
 func markValue(s string, a, b int, ent, rule string, strong bool, add func(ObjFinding)) {
+	// "pydicom.dataset.Dataset" as a server, "org.hibernate.dialect.H2Dialect" anywhere: a class by
+	// its package (lowercase package, class with a capital letter) is code, never a resource. For
+	// the other types only a Java package (reversed domain): "dw.vendas.Clientes" is a table.
+	if v := s[a:b]; reClassPath.MatchString(v) && (ent == "server" || javaPackage(v)) {
+		return
+	}
 	// 12 digits in an account or catalog key: the AWS account (the Glue catalog is the account)
 	if (ent == "cloud_account" || ent == "database") && b-a == 12 && allDigits(s[a:b]) {
 		add(ObjFinding{a, b, "cloud_account", rule, strong})
@@ -859,6 +865,21 @@ func findSpaceKey(s string, add func(ObjFinding)) {
 }
 
 var reQualifiedType = regexp.MustCompile(`[*\[\]()]|\.[A-Z]`)
+
+// reClassPath: package.Class in Java and Python (the package lowercase, the class capitalized with
+// lowercase letters): an all-caps FQDN ("SRV01.CORP.LOCAL") does not have this shape.
+var reClassPath = regexp.MustCompile(`^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\.[A-Z][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*$`)
+
+// javaPackage: package.Class under a reversed domain (org.x.y.Class, com.x.y.Class): 4 or more
+// pieces starting with a public TLD.
+func javaPackage(v string) bool {
+	ps := strings.Split(v, ".")
+	return len(ps) >= 4 && publicTLDs[ps[0]]
+}
+
+// logLevels: the value of a log level key ("logging.level.org.x=INFO"), never a name. The levels of
+// log4j/logback, Python logging and syslog (RFC 5424).
+var logLevels = setOf("trace", "debug", "info", "notice", "warn", "warning", "error", "fatal", "critical", "crit", "alert", "emerg", "off", "verbose")
 
 var reSpaceKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]*$`)
 

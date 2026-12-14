@@ -66,6 +66,9 @@ func fileName(v string) bool {
 	if strings.Trim(v, "0123456789.") == "" {
 		return true // a number ("35."), not a name
 	}
+	if sshFiles[v] {
+		return true // ~/.ssh/id_ed25519: a file without an extension
+	}
 	d := strings.LastIndexByte(v, '.')
 	if d <= 0 || d == len(v)-1 {
 		return false
@@ -86,6 +89,10 @@ func fileName(v string) bool {
 	}
 	return lower || upper
 }
+
+// sshFiles: the default files of ~/.ssh (OpenSSH, ssh(1), FILES section), without an extension.
+var sshFiles = setOf("id_rsa", "id_dsa", "id_ecdsa", "id_ecdsa_sk", "id_ed25519", "id_ed25519_sk", "known_hosts",
+	"known_hosts2", "authorized_keys", "authorized_keys2")
 
 // folderName: a path piece that may be a name (see pathPieceEnd).
 func folderName(v string) bool {
