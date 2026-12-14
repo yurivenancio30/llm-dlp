@@ -87,6 +87,7 @@ counts is what is between the quotes), nor 1 or 2 loose letters, nor a regex pat
 | CSV, TSV, `;` | `NOM_CLIENTE;CPF` on the first line |
 | Markdown or terminal table (mysql, psql) | `\| nm_titular \| nr_cpf \|` |
 | JSON, YAML, `key=value` | `"nome_cliente": "…"`, `matricula: …`, `user_id=…` |
+| Markdown, one field per line, as the model and people write it in chat | `**CPF:** …`, `- **Matrícula**: …`, `\| Nome completo \| … \|` |
 | SQL `INSERT` | `INSERT INTO t (nome_cliente, cpf) VALUES (…)` |
 | XML | `<nomeCliente>…</nomeCliente>` |
 | Excel spreadsheet | See below |
@@ -192,7 +193,9 @@ name always gets the same pseudonym, even when two rules find it with different 
 ## When in doubt, mask
 
 Near `senha`, `password` or `secret`, any value with a digit or a symbol is treated as a
-password, even if it is just a name (`secretRef: db-credentials`). So is a number of 4 to 12
+password, even if it is just a name (`secretRef: db-credentials`), also in markdown (`**Senha**: …`,
+`\| Senha do banco \| … \|`) and in a sentence, right after the word (`use a senha Xy9#k2`). After
+`API key` or `access key`, a long token with letters and digits is a key. So is a number of 4 to 12
 digits, unless the key says it is a quantity of the password (`password_min_length: 8`,
 `senha_tentativas: 3`). In a one-row table, where
 the columns cannot be told apart, it masks more than needed. This breaks nothing: on the way

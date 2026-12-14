@@ -9,6 +9,43 @@ Em cada versão: **Mascaramento** é o que passou a ser (ou deixou de ser) masca
 **Programa** é comando, instalação, configuração, desempenho e documentação; **Código** é o
 que só interessa a quem mexe no código.
 
+## [Unreleased]
+
+### Mascaramento
+
+Encontrado medindo o llm-dlp contra material que ele nunca tinha visto, com gabarito que não vem
+dele: um dataset rotulado de dados pessoais (NVIDIA Nemotron-PII), sessões públicas de agentes de
+código em repositórios públicos (trajetórias do SWE-agent), dados abertos brasileiros (API da
+Câmara dos Deputados) e arquivos de infraestrutura de repositórios públicos, julgados pelos rótulos
+do dataset, pelas regras do gitleaks e por especificações públicas (RFC 1918, RFC 3986, ssh_config).
+
+- Um campo rotulado em markdown, como o modelo e as pessoas escrevem no chat, passava inteiro:
+  `**CPF:** x`, `- **Matrícula**: x` e a tabela vertical `| Nome completo | x |` (um campo por
+  linha). O rótulo dentro da ênfase e a segunda célula da linha agora são lidos como em `CPF: x`,
+  com o mesmo pseudônimo, e a marcação fica. O cabeçalho de uma tabela comum (`| Nome | CPF |`
+  sobre `|---|---|`) continua sendo cabeçalho. `**Prontuário:** x` também parou de engolir o `**`
+  no pseudônimo.
+- Senhas nas mesmas formas: `**Senha**: x`, `**Password:** x`, `| Senha do banco | x |`, e numa
+  frase, o valor logo depois da palavra (`use a senha Xy9#k2`, `the password, Xy9#k2,`), só quando
+  tem dígito ou símbolo. Depois de `API key`, `access key` ou `secret key`, um token longo com
+  letras e dígitos é uma chave.
+- Uma chave de nome em camelCase com qualificador (`nomeCivil`, `nome_social`, `nomeEleitoral`) é
+  o nome da pessoa: o nome civil na resposta JSON de uma API passava em claro. Um fornecedor
+  (`nomeFornecedor`, `supplier_name`) pode ser empresa, então só um valor com forma de nome e
+  sobrenome é mascarado.
+- Palavras públicas que eram mascaradas como recurso em código e configuração públicos:
+  - um pedaço de um nome mascarado que é software público sozinho não se espalha (`python` de
+    `python-fastjsonschema` em `.. code-block:: python`, `werkzeug` do nome de um teste em
+    `No module named 'werkzeug'`);
+  - uma classe pelo pacote (`org.hibernate.dialect.H2Dialect`) é código, não servidor, e um nível
+    de log (`logging.level.org.x=INFO`) não é organização;
+  - palavras-chave, tipos e motores de SQL das listas oficiais: `REFERENCES`, `DUPLICATE`,
+    `CHARSET`, `TIMESTAMPTZ`, `InnoDB`, `MyISAM`, `NEXTVAL` e outros;
+  - os arquivos padrão do `~/.ssh` (`id_rsa`, `id_ed25519`, `known_hosts`) são arquivos, não
+    pastas;
+  - no código, um tipo citado num subscrito (`Type['BaseModel']`) e os parâmetros de uma definição
+    (`def f(model: Type['X'])`) não são argumentos de uma chamada.
+
 ## [0.16.3] - 2026-12-11
 
 ### Mascaramento

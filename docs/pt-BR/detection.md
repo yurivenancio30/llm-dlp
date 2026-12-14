@@ -82,6 +82,7 @@ um modelo de texto (`{valor}`, `%s`).
 | CSV, TSV, `;` | `NOM_CLIENTE;CPF` na primeira linha |
 | Tabela markdown ou de terminal (mysql, psql) | `\| nm_titular \| nr_cpf \|` |
 | JSON, YAML, `chave=valor` | `"nome_cliente": "…"`, `matricula: …`, `user_id=…` |
+| Markdown, um campo por linha, como o modelo e as pessoas escrevem no chat | `**CPF:** …`, `- **Matrícula**: …`, `\| Nome completo \| … \|` |
 | SQL `INSERT` | `INSERT INTO t (nome_cliente, cpf) VALUES (…)` |
 | XML | `<nomeCliente>…</nomeCliente>` |
 | Planilha Excel | Ver abaixo |
@@ -185,7 +186,9 @@ pseudônimo, mesmo quando duas regras o acham com tipos diferentes.
 ## Na dúvida, mascara
 
 Perto de `senha`, `password` ou `secret`, qualquer valor com dígito ou símbolo é tratado como
-senha, mesmo que seja só um nome (`secretRef: db-credentials`). Um número de 4 a 12 dígitos
+senha, mesmo que seja só um nome (`secretRef: db-credentials`), também em markdown (`**Senha**: …`,
+`\| Senha do banco \| … \|`) e numa frase, logo depois da palavra (`use a senha Xy9#k2`). Depois de
+`API key` ou `access key`, um token longo com letras e dígitos é uma chave. Um número de 4 a 12 dígitos
 também, a não ser que a chave diga que é uma quantidade da senha (`password_min_length: 8`,
 `senha_tentativas: 3`). Numa tabela de uma linha só,
 em que não dá para separar as colunas, ele mascara a mais. Isso não quebra nada: na volta,

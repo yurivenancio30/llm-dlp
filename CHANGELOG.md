@@ -9,6 +9,42 @@ In each version: **Masking** is what started (or stopped) being masked; **Progra
 commands, installation, configuration, performance and documentation; **Code** is what only
 matters to whoever changes the code.
 
+## [Unreleased]
+
+### Masking
+
+Found by measuring llm-dlp against material it had never seen, with an answer key that does not
+come from llm-dlp: a labeled PII dataset (NVIDIA Nemotron-PII), public coding-agent sessions on
+public repositories (SWE-agent trajectories), Brazilian open data (Câmara dos Deputados API) and
+infrastructure files from public repositories, judged by the dataset labels, the gitleaks rules and
+public specifications (RFC 1918, RFC 3986, ssh_config).
+
+- A labeled field in markdown, as the model and people write it in chat, went through whole:
+  `**CPF:** x`, `- **Matrícula**: x` and the vertical table `| Nome completo | x |` (one field per
+  line). The label inside the emphasis and the second cell of the row are now read as in
+  `CPF: x`, with the same pseudonym, and the markup stays. The header of an ordinary table
+  (`| Nome | CPF |` over `|---|---|`) is still a header. `**Prontuário:** x` also stopped swallowing
+  the `**` into the pseudonym.
+- Passwords in the same forms: `**Senha**: x`, `**Password:** x`, `| Senha do banco | x |`, and
+  in a sentence, the value right after the word (`use a senha Xy9#k2`, `the password, Xy9#k2,`),
+  only when it has a digit or a symbol. After `API key`, `access key` or `secret key`, a long
+  token with letters and digits is a key.
+- A name key in camelCase with a qualifier (`nomeCivil`, `nome_social`, `nomeEleitoral`) is the
+  person's name: the civil name in a JSON API answer went in the clear. A supplier
+  (`nomeFornecedor`, `supplier_name`) may be a company, so only a value shaped like first and
+  last name is masked.
+- Public words that were masked as resources in public code and configuration:
+  - a piece of a masked name that is public software on its own does not spread (`python` of
+    `python-fastjsonschema` in `.. code-block:: python`, `werkzeug` of a test name in
+    `No module named 'werkzeug'`);
+  - a class by its package (`org.hibernate.dialect.H2Dialect`) is code, not a server, and a log
+    level (`logging.level.org.x=INFO`) is not an organization;
+  - SQL keywords, types and engines from the official lists: `REFERENCES`, `DUPLICATE`,
+    `CHARSET`, `TIMESTAMPTZ`, `InnoDB`, `MyISAM`, `NEXTVAL` and others;
+  - the default files of `~/.ssh` (`id_rsa`, `id_ed25519`, `known_hosts`) are files, not folders;
+  - in code, a type named in a subscript (`Type['BaseModel']`) and the parameters of a definition
+    (`def f(model: Type['X'])`) are not arguments of a call.
+
 ## [0.16.3] - 2026-12-11
 
 ### Masking
