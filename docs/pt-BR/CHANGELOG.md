@@ -9,6 +9,27 @@ Em cada versão: **Mascaramento** é o que passou a ser (ou deixou de ser) masca
 **Programa** é comando, instalação, configuração, desempenho e documentação; **Código** é o
 que só interessa a quem mexe no código.
 
+## [Unreleased]
+
+### Mascaramento
+
+Quatro lacunas achadas comparando uma sessão real com o que saiu, por regras que não são do próprio
+llm-dlp. Cada uma virou uma regra de posição ou de formato, não uma lista de casos:
+
+- O rótulo de uma máquina é o nome dela. O endereço saía mascarado e o nome ao lado em claro
+  (`- VENDASX: 10.1.2.3, SQL Server`), e o nome costuma ser o primeiro pedaço do próprio host. A
+  partir de qualquer IP interno ou host, a célula vizinha do registro agora também é mascarada, em
+  qualquer layout: `NOME: x`, `NOME (tipo): x`, `| NOME | x |`, tabulação, setas, `x (NOME)`, a lista
+  de um script. O que diz o que o endereço é fica (`Servidor:`, `DB_HOST=`, `Produção:`,
+  `PostgreSQL:`), e uma palavra que também está no dicionário só é nome numa lista de nomes. Vale
+  também para um host conhecido por outro texto da conversa.
+- Uma conta da AWS colada num nome: numa linha sobre AWS, 12 dígitos isolados são a conta
+  (`AWS_PROFILE=Leitor-123456789012`), e o que está colado neles é o papel.
+- IDs de recurso da AWS pelo formato, um prefixo e 17 dígitos hexadecimais, seja qual for o serviço
+  (`fs-`, `fsap-`, `sgr-`...). `ami-` e `pl-` ficam, como antes: existem os públicos.
+- O nome antes de `<endereço>` é o dono da caixa (RFC 5322), escrito como for (`Ana_Lima Souza`,
+  `"Souza, Ana"`), a não ser numa caixa de função (`support@`) ou de uma organização pública.
+
 ## [0.17.0] - 2026-12-14
 
 ### Mascaramento

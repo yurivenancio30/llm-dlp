@@ -281,7 +281,7 @@ func (l *Batch) withMemory(s string, r result, hint string) result {
 		}
 	}
 	ts = l.noPublics(s, ts)
-	ts2 := l.anchorPositions(s, ts, f)
+	ts2 := l.machineLabels(s, l.anchorPositions(s, ts, f))
 	if newOnes := l.learnAnchor(s, ts, ts2); len(newOnes) > 0 {
 		// the deduced value applies to the other occurrences of this text (rule 2)
 		ts2 = l.joinSnippets(ts2, l.noCommonsInProse(s, l.mem.scanF(s, ts2, f)))

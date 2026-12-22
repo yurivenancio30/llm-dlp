@@ -191,7 +191,9 @@ var roleVocab = setOf("test", "tests", "testing", "stub", "stubbed", "mock", "mo
 	"other", "another", "new", "old", "default", "primary", "secondary", "remote", "local", "imported", "explicit",
 	"custom", "generic", "unknown", "temp", "tmp", "dev", "prod", "production", "staging", "stage", "qa", "uat",
 	"sandbox", "conn", "connection", "client", "server", "service", "app", "api", "data", "base", "system", "main",
-	"first", "second", "third", "release")
+	"first", "second", "third", "release",
+	// the environments in Portuguese
+	"producao", "homologacao", "homolog", "hml", "hom", "prd", "desenvolvimento", "teste", "testes", "treinamento", "contingencia")
 
 // "demo" is left out: in the project's tests, "app-demo", "repo-demo" play the customer's name
 
@@ -201,7 +203,10 @@ var typeVocab = setOf("ns", "acct", "proj", "tbl", "svc", "srv", "usr", "inst", 
 	// Kubernetes/compose object types that go at the end of the name (minio-deployment, redis-svc)
 	"deployment", "controller", "rc", "hpa", "pod", "ingress", "secret", "claim", "pvc", "pv", "job", "worker",
 	"node", "consumer", "producer", "gateway", "proxy", "exporter", "operator", "replica", "replicas", "master",
-	"slave", "leader", "follower", "standalone", "headless")
+	"slave", "leader", "follower", "standalone", "headless",
+	// network interfaces (systemd.net-naming-scheme(7) and the kernel's own names)
+	"ethernet", "gigabit", "fast", "loopback", "tunnel", "vlan", "interface", "ipv",
+	"eth", "eno", "ens", "enp", "wlan", "wlp", "veth", "bond", "tun", "tap")
 
 // valuePieces: the lowercase pieces of v, split by punctuation, by case change (camelCase) and by
 // letter/digit change.

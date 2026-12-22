@@ -118,6 +118,11 @@ func coverage(as []Finding) ranges {
 	for _, a := range as {
 		fs = append(fs, [2]int{a.Start, a.End})
 	}
+	return coverageOf(fs)
+}
+
+// coverageOf: the ranges in order, with the ones that touch merged.
+func coverageOf(fs ranges) ranges {
 	sort.Slice(fs, func(i, j int) bool { return fs[i][0] < fs[j][0] })
 	out := fs[:1]
 	for _, f := range fs[1:] {

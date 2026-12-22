@@ -274,6 +274,9 @@ func (m *Masker) detectBase(s string) []Finding {
 				continue
 			}
 			add(ix[0], ix[1], "email")
+			if a, b, ok := mailboxName(s, ix[0], ix[1]); ok && on("name") {
+				add(a, b, "name")
+			}
 		}
 	}
 	if on("ip") && ipLike {

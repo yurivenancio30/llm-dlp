@@ -21,16 +21,75 @@ func findCloud(s string, add func(ObjFinding)) {
 	if strings.IndexByte(s, '-') >= 0 {
 		findAWSIDs(s, add)
 	}
+	findAWSAccounts(s, add)
+}
+
+// awsLineWords: pieces of a line that is about AWS: the CLI, its variables and its profiles
+// ("[profile x]", "--profile x": docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html).
+var awsLineWords = setOf("aws", "amazonaws", "profile")
+
+// findAWSAccounts: in a line about AWS, 12 digits on their own are the account, whatever they are
+// glued to: "AWS_PROFILE=Leitor-123456789012" (the name IAM Identity Center gives a profile:
+// <permission set>-<account>), "123456789012_Leitor". The name glued to the account is the role.
+func findAWSAccounts(s string, add func(ObjFinding)) {
+	for i := 0; i < len(s); i++ {
+		if !isDig(s[i]) {
+			continue
+		}
+		j := i
+		for j < len(s) && isDig(s[j]) {
+			j++
+		}
+		a, b := i, j
+		i = j
+		if b-a != 12 || a > 0 && isAlnum(s[a-1]) || b < len(s) && isAlnum(s[b]) || exampleNumber(s[a:b]) {
+			continue
+		}
+		if a > 1 && s[a-1] == '.' && isDig(s[a-2]) || b+1 < len(s) && s[b] == '.' && isDig(s[b+1]) {
+			continue // decimal number
+		}
+		ini := lineStartJ(s, a)
+		about := false
+		for _, p := range valuePieces(s[max(ini, a-400):min(len(s), lineEndIn(s, b), b+400)]) {
+			if about = awsLineWords[p]; about {
+				break
+			}
+		}
+		if !about {
+			continue
+		}
+		add(ObjFinding{a, b, "cloud_account", "aws-account", true})
+		glue := func(c byte) bool { return c == '-' || c == '_' }
+		word := func(c byte) bool { return isAlnum(c) || glue(c) }
+		x, y := a, b
+		if a > ini && glue(s[a-1]) {
+			for y = a - 1; x > ini && word(s[x-1]); x-- {
+			}
+		} else if b < len(s) && glue(s[b]) {
+			x = b + 1
+			for y = x; y < len(s) && word(s[y]); y++ {
+			}
+		} else {
+			continue
+		}
+		if x < y && simpleName(s[x:y]) && !publicDev(s[x:y]) && strings.Trim(s[x:y], "0123456789-_") != "" {
+			add(ObjFinding{x, y, "user", "aws-account", true})
+		}
+	}
 }
 
 // awsPrefixes: AWS resource IDs (EC2 and VPC), prefix-hexadecimal with 8 or 17 characters (the long
 // format, since 2018:
 // aws.amazon.com/blogs/compute/longer-resource-ids-in-2018-for-amazon-ec2-amazon-ebs-and-amazon-vpc).
 // The prefixes are those of the AWS CLI documentation examples (docs.aws.amazon.com/code-library,
-// cli_2_ec2_code_examples). ami- and pl- stay out: there are public images and prefix lists, AWS's
-// own.
+// cli_2_ec2_code_examples). They are only needed for the short format, which any 8 digits of a hash
+// also have: 17 hexadecimal digits after a prefix are an AWS ID whatever the service (fs- of EFS,
+// eks, lambda layers...), and new services do not need to enter a list.
 var awsPrefixes = setOf("i", "vpc", "subnet", "sg", "eni", "vol", "snap", "rtb", "igw", "eigw", "nat", "acl",
 	"vpce", "pcx", "tgw", "tgw-attach", "vgw", "cgw", "vpn", "dopt", "eipalloc", "eipassoc", "lt", "fl")
+
+// awsPublicIDs: resources AWS itself or anyone publishes: images, prefix lists.
+var awsPublicIDs = setOf("ami", "aki", "ari", "pl")
 
 // findAWSIDs: the loose ID (vpc-0a1b2c3d4e5f67890), with the same pseudonym it has inside the ARN.
 func findAWSIDs(s string, add func(ObjFinding)) {
@@ -49,7 +108,7 @@ func findAWSIDs(s string, add func(ObjFinding)) {
 			if pfx == "attach" && a >= 4 && s[a-4:a] == "tgw-" {
 				a, pfx = a-4, "tgw-attach"
 			}
-			if awsPrefixes[pfx] && (a == 0 || looseOne(s[a-1])) {
+			if (awsPrefixes[pfx] || n == 17 && pfx != "" && !awsPublicIDs[pfx]) && (a == 0 || looseOne(s[a-1])) {
 				add(ObjFinding{a, j, "service", "aws-id", true})
 			}
 		}

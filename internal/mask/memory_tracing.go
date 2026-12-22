@@ -154,6 +154,9 @@ func wholeValue(s string, a, b int) bool {
 	for j > b && strings.IndexByte("'\"`)]}.", s[j-1]) >= 0 {
 		j--
 	}
+	if a-i == 2 && j-b == 2 && s[i:a] == "**" && s[b:j] == "**" {
+		return true // markdown emphasis around the whole value
+	}
 	return i == a && j == b
 }
 

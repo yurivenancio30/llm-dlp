@@ -9,6 +9,27 @@ In each version: **Masking** is what started (or stopped) being masked; **Progra
 commands, installation, configuration, performance and documentation; **Code** is what only
 matters to whoever changes the code.
 
+## [Unreleased]
+
+### Masking
+
+Four gaps found by comparing a real session with what went out, by rules that are not llm-dlp's own.
+Each one is now a rule about position or format, not a list of cases:
+
+- The label of a machine is its name. The address went out masked and the name next to it in the
+  clear (`- VENDASX: 10.1.2.3, SQL Server`), and the name is often the first piece of the host itself.
+  From any internal IP or host, the neighboring cell of the record is now masked too, whatever the
+  layout: `NAME: x`, `NAME (type): x`, `| NAME | x |`, tabs, arrows, `x (NAME)`, a script's list. What
+  says what the address is stays (`Servidor:`, `DB_HOST=`, `Produção:`, `PostgreSQL:`), and a word that is
+  also in the dictionary is a name only in a list of names. It also applies to a host known from
+  another text of the conversation.
+- An AWS account glued to a name: in a line about AWS, 12 digits on their own are the account
+  (`AWS_PROFILE=Leitor-123456789012`), and what is glued to them is the role.
+- AWS resource IDs by their format, a prefix and 17 hexadecimal digits, whatever the service
+  (`fs-`, `fsap-`, `sgr-`...). `ami-` and `pl-` stay, as before: there are public ones.
+- The name before `<address>` is the owner of the mailbox (RFC 5322), however it is spelled
+  (`Ana_Lima Souza`, `"Souza, Ana"`), except for a role (`support@`) or a public organization.
+
 ## [0.17.0] - 2026-12-14
 
 ### Masking
